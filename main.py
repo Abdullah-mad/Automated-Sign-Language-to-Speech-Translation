@@ -106,7 +106,9 @@ class KeyboardTyper:
 
             class Input(ctypes.Structure):
                 class _Union(ctypes.Union):
-                    _fields_ = [("ki", KeyBdInput)]
+                    # Windows INPUT union is 32 bytes (mouse input size);
+                    # without the padding SendInput silently refuses.
+                    _fields_ = [("ki", KeyBdInput), ("padding", ctypes.c_byte * 32)]
 
                 _anonymous_ = ("u",)
                 _fields_ = [("type", ctypes.c_ulong), ("u", _Union)]
@@ -128,7 +130,10 @@ class KeyboardTyper:
         extra = ctypes.c_ulong(0)
         key_input = self._KeyBdInput(vk, scan, flags, 0, ctypes.pointer(extra))
         event = self._Input(1, self._Input._Union(ki=key_input))  # INPUT_KEYBOARD
-        self._send_input(1, ctypes.byref(event), ctypes.sizeof(event))
+        sent = self._send_input(1, ctypes.byref(event), ctypes.sizeof(event))
+        if not sent and not getattr(self, "_warned", False):
+            self._warned = True
+            print("Typing nahi ho rahi: Chrome ki search bar par click karke dobara try karo.")
 
     def type_text(self, text: str) -> None:
         if not self.enabled or not text:

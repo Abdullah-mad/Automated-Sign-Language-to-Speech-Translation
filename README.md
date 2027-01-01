@@ -6,13 +6,18 @@ ga aur awaaz mein bolay ga.
 ## Easy Alphabet (aasaan signs)
 
 Camera se sab se saaf pehchan ke liye hamare apne **Easy Alphabet** signs bhi
-hain: 13 finger patterns ek haath se A-M, aur doosra haath khula saath rakh
-kar N-Z. Poori guide [EASY_SIGNS_GUIDE.md](EASY_SIGNS_GUIDE.md) mein hai.
+hain: 13 finger patterns ek haath se A-M, doosra haath khula saath rakh kar
+N-Z, doosra haath mutthi rakh kar numbers 0-9, aur spacebar, backspace aur
+enter ke apne signs. Poori guide [EASY_SIGNS_GUIDE.md](EASY_SIGNS_GUIDE.md) mein hai.
 Chalane ke liye `--easy` lagao:
 
 ```powershell
 .\venv\Scripts\python.exe main.py --easy --camera 0
 ```
+
+### Easy Signs Diagram
+
+![Easy Alphabet, Numbers, Spacebar, Backspace aur Enter ka diagram](EASY_SIGNS_DIAGRAM.png)
 
 ## Alphabet Guide
 

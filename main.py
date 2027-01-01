@@ -197,7 +197,7 @@ def main() -> None:
     parser.add_argument("--easy", action="store_true", help="Use the Easy Alphabet signs (see EASY_SIGNS_GUIDE.md)")
     args = parser.parse_args()
 
-    print("Version: easy-signs + spacebar (dono angoothe upar = space)")
+    print("Version: easy-signs + spacebar + double-letter repeat")
     model = load_model(args.model)
     speaker = Speaker(enabled=not args.no_speech)
     typer = KeyboardTyper(enabled=not args.no_type)
@@ -226,11 +226,13 @@ def main() -> None:
     pinky_trail: deque = deque(maxlen=45)  # for J movement
     index_trail: deque = deque(maxlen=45)  # for Z movement
     last_motion_at = 0.0
+    last_added_at = 0.0
 
     def add_recognised(label: str) -> None:
-        nonlocal sentence_text, locked_label
+        nonlocal sentence_text, locked_label, last_added_at
         sentence_text = add_label_to_text(sentence_text, label)
         locked_label = label
+        last_added_at = time.monotonic()
         lowered = label.lower()
         if lowered == "space":
             typer.type_text(" ")
@@ -268,7 +270,7 @@ def main() -> None:
                 recent_predictions.clear()
                 candidate = None
                 candidate_since = None
-                if missing_hand_frames >= 15:
+                if missing_hand_frames >= 8:
                     locked_label = None
             else:
                 missing_hand_frames = 0
@@ -330,12 +332,11 @@ def main() -> None:
                 elif stable_label != candidate:
                     candidate = stable_label
                     candidate_since = now
-                elif (
-                    candidate_since is not None
-                    and now - candidate_since >= args.hold_seconds
-                    and candidate != locked_label
-                ):
-                    add_recognised(candidate)
+                elif candidate_since is not None and now - candidate_since >= args.hold_seconds:
+                    # New letter, or the same letter held longer for a
+                    # double letter (LL in HELLO): repeat every 1.4s.
+                    if candidate != locked_label or now - last_added_at >= 1.4:
+                        add_recognised(candidate)
 
             # Overlay: every line is fitted to the frame width.
             width = frame.shape[1]

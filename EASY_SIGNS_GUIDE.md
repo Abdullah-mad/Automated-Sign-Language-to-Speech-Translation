@@ -57,6 +57,13 @@ Doosra haath poora khula camera ke saamne rakho, aur pehle haath se wohi
 ungliyan band rakho. Ye sign 1 second pakde rakho, words ke darmiyan jagah
 aa jayegi aur Chrome/chat mein bhi space type ho jayega.
 
+## Double letter (jaise HELLO mein LL)
+
+Ek hi letter dobara likhna ho to sign ko **pakde rakho**. Pehla letter
+likhne ke baad taqreeban **1.4 second** aur pakde rakhne se wohi letter
+dobara likh jayega. Ya haath thori dair camera se hata kar wohi sign
+dobara banao.
+
 ## Chalana
 
 ```powershell

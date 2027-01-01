@@ -51,6 +51,12 @@ Doosra haath poora khula camera ke saamne rakho, aur pehle haath se wohi
 | Y | L wala pattern (Mutthi) | Khula |
 | Z | M wala pattern (Index + Pinky) | Khula |
 
+## Spacebar
+
+**Dono haathon ke angoothe upar (double thumbs up)** = space. Baaki saari
+ungliyan band rakho. Ye sign 1 second pakde rakho, words ke darmiyan jagah
+aa jayegi aur Chrome/chat mein bhi space type ho jayega.
+
 ## Chalana
 
 ```powershell

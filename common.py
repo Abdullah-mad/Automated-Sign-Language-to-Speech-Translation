@@ -400,6 +400,9 @@ def guess_easy_letter(results):
     if len(patterns) == 1:
         letter = EASY_PATTERNS.get(patterns[0])
         return (letter, 0.9) if letter else (None, 0.0)
+    # Spacebar: both thumbs up, everything else closed.
+    if patterns == [(1, 0, 0, 0, 0), (1, 0, 0, 0, 0)]:
+        return "Space", 0.9
     # Two hands: one is the open "second group" hand, the other signs.
     # If both are open, the letter is the open-hand pattern in group two.
     signing = None

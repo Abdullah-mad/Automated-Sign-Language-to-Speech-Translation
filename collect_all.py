@@ -9,7 +9,7 @@ are left out for now).
 
 For every sign a camera window opens: make the sign, press SPACE to record,
 and the next sign starts automatically when enough samples are collected.
-Press Q in a window to skip/save that sign and move to the next one.
+Press N to move to the next sign, or Q/ESC to stop everything.
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ def main() -> None:
     total = len(args.labels)
     for index, label in enumerate(args.labels, start=1):
         print(f"\n=== Sign {index}/{total}: {label} ===")
-        print("Window mein sign banao aur SPACE dabao. Q = is sign ko chhodo.")
+        print("Window par click karke sign banao, SPACE dabao. N = agla sign, Q = poora band.")
         result = subprocess.run(
             [
                 sys.executable,
@@ -56,7 +56,10 @@ def main() -> None:
                 args.data_dir,
             ]
         )
-        if result.returncode != 0:
+        if result.returncode == 2:
+            print("\nBand kar diya. Jo data collect hua tha woh save hai.")
+            return
+        if result.returncode not in (0, 3):
             print(f"{label} collect nahi hua, agle sign par ja raha hoon.")
 
     print("\nSaare signs ho gaye. Ab model train karo:")

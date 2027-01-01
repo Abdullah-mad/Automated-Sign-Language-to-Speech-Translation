@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import sys
 from pathlib import Path
 
 import cv2
@@ -47,6 +48,7 @@ def main() -> None:
 
     collected: list[np.ndarray] = []
     recording = False
+    exit_code = 0  # 0 = done, 2 = quit everything, 3 = next sign
     frame_number = 0
 
     capture = cv2.VideoCapture(parse_camera(args.camera))
@@ -60,8 +62,8 @@ def main() -> None:
         min_tracking_confidence=0.5,
     )
     drawing = mp.solutions.drawing_utils
-    cv2.namedWindow("Collect Sign Data", cv2.WINDOW_NORMAL)
-    cv2.resizeWindow("Collect Sign Data", 960, 720)
+    # Window stays exactly the camera frame size: never bigger or smaller.
+    cv2.namedWindow("Collect Sign Data", cv2.WINDOW_AUTOSIZE)
 
     try:
         while len(collected) < args.samples:
@@ -90,13 +92,14 @@ def main() -> None:
             status = "RECORDING" if recording else "PAUSED - SPACE dabao"
             colour = (0, 0, 255) if recording else (0, 220, 255)
             width = frame.shape[1]
-            cv2.rectangle(frame, (0, 0), (width, 96), (20, 20, 20), -1)
+            header_h = int(min(96, max(64, width * 0.16)))
+            cv2.rectangle(frame, (0, 0), (width, header_h), (20, 20, 20), -1)
             draw_fitted_text(
                 cv2,
                 frame,
                 f"{label}: {len(collected)}/{args.samples}  {status}",
                 14,
-                34,
+                int(header_h * 0.38),
                 width - 28,
                 colour,
                 thickness=2,
@@ -107,27 +110,35 @@ def main() -> None:
             elif features is None:
                 hint = "Haath camera ke saamne lao"
             else:
-                hint = "Haath thora hilao, angle/distance badlo | Q = save"
+                hint = "Haath hilao | N = agla sign | Q = poora band"
             draw_fitted_text(
                 cv2,
                 frame,
                 hint,
                 14,
-                66,
+                int(header_h * 0.70),
                 width - 28,
                 (255, 255, 255),
                 thickness=1,
                 max_scale=0.62,
             )
             progress = int((width - 28) * len(collected) / max(args.samples, 1))
-            cv2.rectangle(frame, (14, 78), (width - 14, 88), (70, 70, 70), -1)
-            cv2.rectangle(frame, (14, 78), (14 + progress, 88), (0, 220, 255), -1)
+            bar_y = header_h - 16
+            cv2.rectangle(frame, (14, bar_y), (width - 14, bar_y + 8), (70, 70, 70), -1)
+            cv2.rectangle(frame, (14, bar_y), (14 + progress, bar_y + 8), (0, 220, 255), -1)
             cv2.imshow("Collect Sign Data", frame)
 
-            key = cv2.waitKey(1) & 0xFF
+            if cv2.getWindowProperty("Collect Sign Data", cv2.WND_PROP_VISIBLE) < 1:
+                exit_code = 2
+                break
+            key = cv2.waitKeyEx(10) & 0xFF
             if key == ord(" "):
                 recording = not recording
+            elif key in (ord("n"), ord("N")):
+                exit_code = 3
+                break
             elif key in (ord("q"), ord("Q"), 27):
+                exit_code = 2
                 break
     finally:
         capture.release()
@@ -140,6 +151,8 @@ def main() -> None:
         print(f"Saved {len(collected)} new samples. Total {len(all_samples)} -> {output_path}")
     else:
         print("Koi sample save nahi hua.")
+
+    sys.exit(exit_code)
 
 
 if __name__ == "__main__":

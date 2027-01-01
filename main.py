@@ -125,8 +125,8 @@ def main() -> None:
         min_tracking_confidence=0.5,
     )
     drawing = mp.solutions.drawing_utils
-    cv2.namedWindow("Sign Language to Speech", cv2.WINDOW_NORMAL)
-    cv2.resizeWindow("Sign Language to Speech", 960, 720)
+    # Window stays exactly the camera frame size.
+    cv2.namedWindow("Sign Language to Speech", cv2.WINDOW_AUTOSIZE)
 
     recent_predictions: deque[str] = deque(maxlen=10)
     candidate = None
@@ -202,27 +202,29 @@ def main() -> None:
 
             # Overlay: every line is fitted to the frame width.
             width = frame.shape[1]
-            cv2.rectangle(frame, (0, 0), (width, 96), (20, 20, 20), -1)
+            header_h = int(min(96, max(64, width * 0.16)))
+            cv2.rectangle(frame, (0, 0), (width, header_h), (20, 20, 20), -1)
             draw_fitted_text(
                 cv2,
                 frame,
                 f"Sign: {prediction}  ({confidence:.0%})",
                 14,
-                34,
+                int(header_h * 0.38),
                 width - 28,
                 (0, 255, 180),
                 thickness=2,
                 max_scale=0.9,
             )
             bar_width = int((width - 28) * min(confidence, 1.0))
-            cv2.rectangle(frame, (14, 48), (width - 14, 62), (70, 70, 70), -1)
-            cv2.rectangle(frame, (14, 48), (14 + bar_width, 62), (0, 200, 120), -1)
+            bar_y = int(header_h * 0.50)
+            cv2.rectangle(frame, (14, bar_y), (width - 14, bar_y + 12), (70, 70, 70), -1)
+            cv2.rectangle(frame, (14, bar_y), (14 + bar_width, bar_y + 12), (0, 200, 120), -1)
             draw_fitted_text(
                 cv2,
                 frame,
                 "Sign 1 sec pakdo | ENTER speak | SPACE | BACKSPACE | C | Q",
                 14,
-                86,
+                int(header_h * 0.90),
                 width - 28,
                 (255, 255, 255),
                 thickness=1,
@@ -252,7 +254,9 @@ def main() -> None:
                 )
 
             cv2.imshow("Sign Language to Speech", frame)
-            key = cv2.waitKey(1) & 0xFF
+            if cv2.getWindowProperty("Sign Language to Speech", cv2.WND_PROP_VISIBLE) < 1:
+                break
+            key = cv2.waitKeyEx(10) & 0xFF
             if key in (ord("q"), ord("Q"), 27):
                 break
             if key in (13, 10, ord("s"), ord("S")):

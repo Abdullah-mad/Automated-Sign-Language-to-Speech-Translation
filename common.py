@@ -374,6 +374,21 @@ EASY_PATTERNS = {
 }
 
 
+# Numbers: same patterns with the second hand as a fist instead of open.
+NUMBER_PATTERNS = {
+    (0, 1, 0, 0, 0): "1",
+    (0, 1, 1, 0, 0): "2",
+    (0, 1, 1, 1, 0): "3",
+    (0, 1, 1, 1, 1): "4",
+    (1, 1, 1, 1, 1): "5",
+    (1, 1, 0, 0, 0): "6",
+    (1, 1, 1, 0, 0): "7",
+    (1, 1, 1, 1, 0): "8",
+    (1, 0, 0, 0, 1): "9",
+    (0, 0, 0, 0, 1): "0",
+}
+
+
 def _finger_pattern(landmarks) -> tuple:
     """(thumb, index, middle, ring, pinky) as 1=open, 0=closed."""
     lm = [(p.x, p.y) for p in landmarks]
@@ -409,6 +424,12 @@ def guess_easy_letter(results):
     # Enter: both index fingers up.
     if patterns == [(0, 1, 0, 0, 0), (0, 1, 0, 0, 0)]:
         return "Enter", 0.9
+    # Numbers: one hand signs, the other is a fist.
+    if (0, 0, 0, 0, 0) in patterns:
+        other = patterns[1] if patterns[0] == (0, 0, 0, 0, 0) else patterns[0]
+        digit = NUMBER_PATTERNS.get(other)
+        if digit:
+            return digit, 0.9
     # Two hands: one is the open "second group" hand, the other signs.
     # If both are open, the letter is the open-hand pattern in group two.
     signing = None

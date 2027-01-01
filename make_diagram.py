@@ -8,7 +8,7 @@ PATTERNS = [
     ("M",(0,1,0,0,1)),
 ]
 NAMES = ["Angootha","Index","Middle","Ring","Pinky"]
-W,H = 1680, 2060
+W,H = 1680, 2790
 img = Image.new("RGB",(W,H),(18,24,32))
 d = ImageDraw.Draw(img)
 def font(size,bold=False):
@@ -63,24 +63,46 @@ def section(title,letters,two_hands,y):
 y=section("EK HAATH  =  A se M",PATTERNS,False,165)
 second=[(chr(ord(l)+13),p) for l,p in PATTERNS]
 y=section("DO HAATH (doosra khula)  =  N se Z",second,True,y+42)
-sx,sy,sw,sh=60,H-415,520,165
+NUMBERS=[("1",(0,1,0,0,0)),("2",(0,1,1,0,0)),("3",(0,1,1,1,0)),("4",(0,1,1,1,1)),
+("5",(1,1,1,1,1)),("6",(1,1,0,0,0)),("7",(1,1,1,0,0)),("8",(1,1,1,1,0)),
+("9",(1,0,0,0,1)),("0",(0,0,0,0,1))]
+d.text((60,y+42),"NUMBERS 0-9  (doosra haath MUTTHI)",font=font(38,True),fill=(255,190,120))
+ny=y+100; cols=5; cw=(W-120-(cols-1)*16)//cols; ch=300
+for idx,(num,pattern) in enumerate(NUMBERS):
+    row,col=divmod(idx,cols); x=60+col*(cw+16); yy=ny+row*(ch+16)
+    d.rounded_rectangle([x,yy,x+cw,yy+ch],radius=18,fill=(42,36,32),outline=(190,140,90),width=2)
+    d.text((x+38,yy+42),num,font=font(54,True),fill=(255,200,120),anchor="mm")
+    draw_hand(x+cw//2-42,yy+118,1.05,pattern)
+    draw_hand(x+cw-58,yy+104,0.62,(0,0,0,0,0))
+    d.text((x+cw-58,yy+190),"+ mutthi",font=font(19),fill=(255,180,180),anchor="mm")
+    open_names=[NAMES[i] for i,v in enumerate(pattern) if v]
+    label=" + ".join(open_names)
+    words=label.split(" + "); lines=[]; cur=""
+    for word in words:
+        cand=(cur+" + "+word).strip(" +")
+        if len(cand)>20 and cur: lines.append(cur); cur=word
+        else: cur=cand
+    if cur: lines.append(cur)
+    d.text((x+cw//2,yy+ch-42),"\n".join(lines),font=font(19),fill=(225,225,225),anchor="mm",align="center")
+special_y=ny+2*ch+48
+sx,sy,sw,sh=60,special_y,520,165
 d.rounded_rectangle([sx,sy,sx+sw,sy+sh],radius=18,fill=(32,56,42),outline=(120,230,160),width=3)
 draw_hand(sx+120,sy+78,0.95,(1,0,0,0,0))
 draw_hand(sx+235,sy+78,0.95,(1,0,0,0,0))
-d.text((sx+395,sy+58),"SPACEBAR",font=font(42,True),fill=(160,255,190),anchor="mm")
-d.text((sx+395,sy+108),"Dono angoothe upar",font=font(26),fill=(230,230,230),anchor="mm")
-bx,by,bw,bh=600,H-415,520,165
+d.text((sx+405,sy+58),"SPACEBAR",font=font(34,True),fill=(160,255,190),anchor="mm")
+d.text((sx+405,sy+108),"Dono angoothe upar",font=font(22),fill=(230,230,230),anchor="mm")
+bx,by,bw,bh=600,special_y,520,165
 d.rounded_rectangle([bx,by,bx+bw,by+bh],radius=18,fill=(56,36,36),outline=(255,150,150),width=3)
 draw_hand(bx+120,by+78,0.95,(0,0,0,0,0))
 draw_hand(bx+235,by+78,0.95,(0,0,0,0,0))
-d.text((bx+395,by+58),"BACKSPACE",font=font(42,True),fill=(255,180,180),anchor="mm")
-d.text((bx+395,by+108),"Dono mutthiyan",font=font(26),fill=(230,230,230),anchor="mm")
-ex,ey,ew,eh=1140,H-415,480,165
+d.text((bx+405,by+58),"BACKSPACE",font=font(34,True),fill=(255,180,180),anchor="mm")
+d.text((bx+405,by+108),"Dono mutthiyan",font=font(22),fill=(230,230,230),anchor="mm")
+ex,ey,ew,eh=1140,special_y,480,165
 d.rounded_rectangle([ex,ey,ex+ew,ey+eh],radius=18,fill=(36,44,70),outline=(150,180,255),width=3)
 draw_hand(ex+105,ey+78,0.95,(0,1,0,0,0))
 draw_hand(ex+215,ey+78,0.95,(0,1,0,0,0))
-d.text((ex+365,ey+58),"ENTER",font=font(42,True),fill=(180,205,255),anchor="mm")
-d.text((ex+365,ey+108),"Dono index upar",font=font(24),fill=(230,230,230),anchor="mm")
+d.text((ex+375,ey+58),"ENTER",font=font(38,True),fill=(180,205,255),anchor="mm")
+d.text((ex+375,ey+108),"Dono index upar",font=font(22),fill=(230,230,230),anchor="mm")
 d.text((W//2,H-38),"Sign 1 second pakdo - letter likh jayega",font=font(28),fill=(200,200,200),anchor="mm")
 img.save("EASY_SIGNS_DIAGRAM.png")
 print("saved EASY_SIGNS_DIAGRAM.png")

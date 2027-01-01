@@ -51,6 +51,23 @@ Doosra haath poora khula camera ke saamne rakho, aur pehle haath se wohi
 | Y | L wala pattern (Mutthi) | Khula |
 | Z | M wala pattern (Index + Pinky) | Khula |
 
+## Numbers 0-9
+
+Ek haath se pattern banao aur **doosra haath mutthi** rakho to number hoga:
+
+| Number | Pattern (doosra haath mutthi) |
+|---|---|
+| 1 | Index |
+| 2 | Index + Middle |
+| 3 | Index + Middle + Ring |
+| 4 | Chaar ungliyan |
+| 5 | Poora haath khula |
+| 6 | Angootha + Index |
+| 7 | Angootha + Index + Middle |
+| 8 | Angootha + Index + Middle + Ring |
+| 9 | Angootha + Pinky |
+| 0 | Pinky |
+
 ## Spacebar
 
 **Dono haathon ke angoothe upar (double thumbs up)** = space. Baaki saari

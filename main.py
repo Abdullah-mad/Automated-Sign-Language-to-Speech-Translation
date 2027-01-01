@@ -206,7 +206,7 @@ def main() -> None:
     parser.add_argument("--easy", action="store_true", help="Use the Easy Alphabet signs (see EASY_SIGNS_GUIDE.md)")
     args = parser.parse_args()
 
-    print("Version: easy-signs + space + backspace + enter + double-letter")
+    print("Version: easy-signs + numbers + space + backspace + enter")
     model = load_model(args.model)
     speaker = Speaker(enabled=not args.no_speech)
     typer = KeyboardTyper(enabled=not args.no_type)

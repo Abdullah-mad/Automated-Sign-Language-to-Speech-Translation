@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import pickle
 import queue
+import sys
 import threading
 import time
 from collections import Counter, deque
@@ -74,6 +75,78 @@ class Speaker:
             self.queue.put(None)
 
 
+class KeyboardTyper:
+    """Type recognised signs into whichever window is focused.
+
+    Click Chrome's search bar (or a chat box), keep the camera window
+    behind it, and every detected letter is typed there. Windows uses the
+    built-in SendInput API, so no extra library is needed.
+    """
+
+    def __init__(self, enabled: bool = True):
+        self.enabled = enabled
+        self._send_input = None
+        self._pyautogui = None
+        if not enabled:
+            return
+        if sys.platform == "win32":
+            import ctypes
+
+            class KeyBdInput(ctypes.Structure):
+                _fields_ = [
+                    ("wVk", ctypes.c_ushort),
+                    ("wScan", ctypes.c_ushort),
+                    ("dwFlags", ctypes.c_ulong),
+                    ("time", ctypes.c_ulong),
+                    ("dwExtraInfo", ctypes.POINTER(ctypes.c_ulong)),
+                ]
+
+            class Input(ctypes.Structure):
+                class _Union(ctypes.Union):
+                    _fields_ = [("ki", KeyBdInput)]
+
+                _anonymous_ = ("u",)
+                _fields_ = [("type", ctypes.c_ulong), ("u", _Union)]
+
+            self._ctypes = ctypes
+            self._Input = Input
+            self._KeyBdInput = KeyBdInput
+            self._send_input = ctypes.windll.user32.SendInput
+        else:
+            try:
+                import pyautogui
+
+                self._pyautogui = pyautogui
+            except Exception:
+                self.enabled = False
+
+    def _send_key(self, vk: int, scan: int, flags: int) -> None:
+        ctypes = self._ctypes
+        extra = ctypes.c_ulong(0)
+        key_input = self._KeyBdInput(vk, scan, flags, 0, ctypes.pointer(extra))
+        event = self._Input(1, self._Input._Union(ki=key_input))  # INPUT_KEYBOARD
+        self._send_input(1, ctypes.byref(event), ctypes.sizeof(event))
+
+    def type_text(self, text: str) -> None:
+        if not self.enabled or not text:
+            return
+        if self._send_input is not None:
+            for char in text:
+                self._send_key(0, ord(char), 0x0004)  # KEYEVENTF_UNICODE
+                self._send_key(0, ord(char), 0x0004 | 0x0002)  # + KEYUP
+        elif self._pyautogui is not None:
+            self._pyautogui.typewrite(text)
+
+    def backspace(self) -> None:
+        if not self.enabled:
+            return
+        if self._send_input is not None:
+            self._send_key(0x08, 0, 0)
+            self._send_key(0x08, 0, 0x0002)
+        elif self._pyautogui is not None:
+            self._pyautogui.press("backspace")
+
+
 def load_model(path: str):
     model_path = Path(path)
     if not model_path.exists():
@@ -112,10 +185,12 @@ def main() -> None:
     parser.add_argument("--threshold", type=float, default=0.70)
     parser.add_argument("--hold-seconds", type=float, default=1.0)
     parser.add_argument("--no-speech", action="store_true")
+    parser.add_argument("--no-type", action="store_true", help="Do not type into the focused window")
     args = parser.parse_args()
 
     model = load_model(args.model)
     speaker = Speaker(enabled=not args.no_speech)
+    typer = KeyboardTyper(enabled=not args.no_type)
 
     capture = LatestFrameCapture(cv2, parse_camera(args.camera))
     if not capture.isOpened():
@@ -203,6 +278,15 @@ def main() -> None:
                 ):
                     sentence_text = add_label_to_text(sentence_text, candidate)
                     locked_label = candidate
+                    lowered = candidate.lower()
+                    if lowered == "space":
+                        typer.type_text(" ")
+                    elif lowered == "delete":
+                        typer.backspace()
+                    elif lowered != "clear":
+                        typer.type_text(
+                            candidate.lower() if len(candidate) == 1 else candidate + " "
+                        )
                     if candidate.lower() not in ("space", "delete", "clear"):
                         speaker.say(candidate)
                     print("Recognised:", candidate)
@@ -229,7 +313,7 @@ def main() -> None:
             draw_fitted_text(
                 cv2,
                 frame,
-                "Sign 1 sec pakdo | ENTER speak | SPACE | BACKSPACE | C | Q",
+                "Search/chat par click karo | Sign 1 sec pakdo | Q band",
                 14,
                 int(header_h * 0.90),
                 width - 28,

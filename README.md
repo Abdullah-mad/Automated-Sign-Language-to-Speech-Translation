@@ -79,6 +79,11 @@ liye pehle prediction ko stable honay deta hai, phir sign text mein add
 karke bolta hai. Letters aapas mein jud kar **words** banate hain
 (A + B + C = ABC), aur word wale signs space ke saath judte hain.
 
+Program har detected letter ko us window mein **type** bhi kar deta hai jo
+us waqt selected ho. Chrome khol kar search bar ya chat box par click karo,
+camera window peeche rehne do, aur signs banao, letters wahan likhte jayenge.
+Typing band karni ho to `--no-type` lagao.
+
 - **ENTER / S**: poora sentence bolo
 - **SPACE**: words ke darmiyan space do
 - **BACKSPACE**: aakhri letter hatao

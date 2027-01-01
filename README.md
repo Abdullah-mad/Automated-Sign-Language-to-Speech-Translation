@@ -3,6 +3,13 @@
 Camera ke saamne sign banao, program sign ko pehchan kar screen par text likhe
 ga aur awaaz mein bolay ga.
 
+## Alphabet Guide
+
+Konsa alphabet kis sign se banta hai, is ki Roman Urdu guide
+[`ALPHABET_GUIDE.md`](ALPHABET_GUIDE.md) mein hai. Us mein ASL ke A-Z saare
+letters, confuse honay wale letters ka farq, aur har letter ka data collect
+karne ka tareeqa diya gaya hai.
+
 ## Flow
 
 ```text

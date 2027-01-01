@@ -197,7 +197,7 @@ def main() -> None:
     parser.add_argument("--easy", action="store_true", help="Use the Easy Alphabet signs (see EASY_SIGNS_GUIDE.md)")
     args = parser.parse_args()
 
-    print("Version: easy-signs + spacebar + double-letter repeat")
+    print("Version: easy-signs + spacebar + backspace + double-letter")
     model = load_model(args.model)
     speaker = Speaker(enabled=not args.no_speech)
     typer = KeyboardTyper(enabled=not args.no_type)
@@ -275,8 +275,8 @@ def main() -> None:
             else:
                 missing_hand_frames = 0
                 easy_guess, easy_confidence = guess_easy_letter(results)
-                if easy_guess == "Space":
-                    prediction, confidence = "Space", easy_confidence
+                if easy_guess in ("Space", "Delete"):
+                    prediction, confidence = easy_guess, easy_confidence
                 elif args.easy:
                     guessed, confidence = easy_guess, easy_confidence
                     prediction = guessed or "?"

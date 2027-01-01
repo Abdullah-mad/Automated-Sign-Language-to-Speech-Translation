@@ -57,6 +57,12 @@ Doosra haath poora khula camera ke saamne rakho, aur pehle haath se wohi
 ungliyan band rakho. Ye sign 1 second pakde rakho, words ke darmiyan jagah
 aa jayegi aur Chrome/chat mein bhi space type ho jayega.
 
+## Backspace (letter delete karna)
+
+**Dono haathon ki mutthi** = backspace. Sign 1 second pakde rakho, aakhri
+letter delete ho jayega, Chrome/chat mein bhi. Zyada letters delete karne
+hon to sign pakde rakho, har taqreeban 1.4 second mein ek letter delete hoga.
+
 ## Double letter (jaise HELLO mein LL)
 
 Ek hi letter dobara likhna ho to sign ko **pakde rakho**. Pehla letter

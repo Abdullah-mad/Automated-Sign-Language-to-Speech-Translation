@@ -8,7 +8,7 @@ PATTERNS = [
     ("M",(0,1,0,0,1)),
 ]
 NAMES = ["Angootha","Index","Middle","Ring","Pinky"]
-W,H = 1680, 1880
+W,H = 1680, 2060
 img = Image.new("RGB",(W,H),(18,24,32))
 d = ImageDraw.Draw(img)
 def font(size,bold=False):
@@ -63,12 +63,18 @@ def section(title,letters,two_hands,y):
 y=section("EK HAATH  =  A se M",PATTERNS,False,165)
 second=[(chr(ord(l)+13),p) for l,p in PATTERNS]
 y=section("DO HAATH (doosra khula)  =  N se Z",second,True,y+42)
-sx,sy,sw,sh=W//2-330,H-235,660,165
+sx,sy,sw,sh=W//2-670,H-415,660,165
 d.rounded_rectangle([sx,sy,sx+sw,sy+sh],radius=18,fill=(32,56,42),outline=(120,230,160),width=3)
 draw_hand(sx+120,sy+78,0.95,(1,0,0,0,0))
 draw_hand(sx+235,sy+78,0.95,(1,0,0,0,0))
 d.text((sx+470,sy+58),"SPACEBAR",font=font(42,True),fill=(160,255,190),anchor="mm")
 d.text((sx+470,sy+108),"Dono angoothe upar",font=font(26),fill=(230,230,230),anchor="mm")
+bx,by,bw,bh=W//2+10,H-415,660,165
+d.rounded_rectangle([bx,by,bx+bw,by+bh],radius=18,fill=(56,36,36),outline=(255,150,150),width=3)
+draw_hand(bx+120,by+78,0.95,(0,0,0,0,0))
+draw_hand(bx+235,by+78,0.95,(0,0,0,0,0))
+d.text((bx+470,by+58),"BACKSPACE",font=font(42,True),fill=(255,180,180),anchor="mm")
+d.text((bx+470,by+108),"Dono mutthiyan",font=font(26),fill=(230,230,230),anchor="mm")
 d.text((W//2,H-38),"Sign 1 second pakdo - letter likh jayega",font=font(28),fill=(200,200,200),anchor="mm")
 img.save("EASY_SIGNS_DIAGRAM.png")
 print("saved EASY_SIGNS_DIAGRAM.png")

@@ -136,3 +136,82 @@ def mirror_features(features: np.ndarray) -> np.ndarray:
     mirrored = samples[:, ::-1].copy()  # swap left/right hand slots
     mirrored[..., 0] *= -1  # flip the x coordinate
     return mirrored.reshape(-1, FEATURE_COUNT).astype(np.float32)
+
+
+class LatestFrameCapture:
+    """Camera reader that always returns the newest frame.
+
+    IP-webcam streams buffer old frames, so a normal read() slowly falls
+    behind real time and everything feels laggy. A background thread keeps
+    grabbing frames and only the latest one is kept.
+    """
+
+    def __init__(self, cv2, source):
+        import threading
+
+        self._cv2 = cv2
+        self._capture = cv2.VideoCapture(source)
+        self._capture.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+        self._frame = None
+        self._running = self._capture.isOpened()
+        self._lock = threading.Lock()
+        self._thread = None
+        if self._running:
+            self._thread = threading.Thread(target=self._grab, daemon=True)
+            self._thread.start()
+
+    def _grab(self):
+        while self._running:
+            ok, frame = self._capture.read()
+            if not ok:
+                continue
+            with self._lock:
+                self._frame = frame
+
+    def isOpened(self):
+        return self._capture.isOpened()
+
+    def read(self):
+        import time
+
+        for _ in range(100):  # wait up to ~1s for the first frame
+            with self._lock:
+                frame = self._frame
+                self._frame = None
+            if frame is not None:
+                return True, frame
+            if not self._running:
+                break
+            time.sleep(0.01)
+        return False, None
+
+    def release(self):
+        self._running = False
+        if self._thread is not None:
+            self._thread.join(timeout=1)
+        self._capture.release()
+
+
+def resize_for_detection(cv2, frame, max_width=480):
+    """Shrink wide frames before MediaPipe; detection is much faster small."""
+    height, width = frame.shape[:2]
+    if width <= max_width:
+        return frame
+    scale = max_width / width
+    return cv2.resize(frame, (max_width, int(height * scale)))
+
+
+def draw_hand_landmarks(cv2, frame, results, connections):
+    """Draw hand points/lines on the full-size frame."""
+    if not results.multi_hand_landmarks:
+        return
+    height, width = frame.shape[:2]
+    for hand_landmarks in results.multi_hand_landmarks:
+        points = [
+            (int(lm.x * width), int(lm.y * height))
+            for lm in hand_landmarks.landmark
+        ]
+        for start, end in connections:
+            cv2.line(frame, points[start], points[end], (0, 255, 0), 2)
+        for point in points:
+            cv2.circle(frame, point, 3, (0, 0, 255), -1)

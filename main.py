@@ -21,11 +21,14 @@ import mediapipe as mp
 import numpy as np
 
 from common import (
+    LatestFrameCapture,
     add_label_to_text,
     delete_last,
     draw_fitted_text,
+    draw_hand_landmarks,
     features_from_mediapipe,
     parse_camera,
+    resize_for_detection,
 )
 
 
@@ -113,18 +116,18 @@ def main() -> None:
     model = load_model(args.model)
     speaker = Speaker(enabled=not args.no_speech)
 
-    capture = cv2.VideoCapture(parse_camera(args.camera))
+    capture = LatestFrameCapture(cv2, parse_camera(args.camera))
     if not capture.isOpened():
         speaker.close()
         raise SystemExit("Camera nahi khula. --camera 0, 1 ya IP-webcam URL check karo.")
 
     hands = mp.solutions.hands.Hands(
         static_image_mode=False,
+        model_complexity=0,  # lite model: much less lag
         max_num_hands=2,
         min_detection_confidence=0.5,
         min_tracking_confidence=0.5,
     )
-    drawing = mp.solutions.drawing_utils
     # Window stays exactly the camera frame size.
     cv2.namedWindow("Sign Language to Speech", cv2.WINDOW_AUTOSIZE)
 
@@ -143,15 +146,13 @@ def main() -> None:
                 break
 
             frame = cv2.flip(frame, 1)
-            rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+            small = resize_for_detection(cv2, frame)
+            rgb = cv2.cvtColor(small, cv2.COLOR_BGR2RGB)
             rgb.flags.writeable = False
             results = hands.process(rgb)
-
-            if results.multi_hand_landmarks:
-                for hand_landmarks in results.multi_hand_landmarks:
-                    drawing.draw_landmarks(
-                        frame, hand_landmarks, mp.solutions.hands.HAND_CONNECTIONS
-                    )
+            draw_hand_landmarks(
+                cv2, frame, results, mp.solutions.hands.HAND_CONNECTIONS
+            )
 
             features = features_from_mediapipe(results)
             prediction = "No hand"

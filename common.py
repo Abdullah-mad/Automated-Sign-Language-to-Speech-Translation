@@ -273,14 +273,21 @@ def guess_letter_from_mediapipe(results):
         return "W", 0.85
     if len(up) == 2 and fingers["index"] and fingers["middle"]:
         spread = _dist(lm[8], lm[12])
+        palm_width = _dist(lm[5], lm[17]) or 0.2
+        # R: index and middle crossed over each other.
+        if (lm[8][0] - lm[12][0]) * (lm[5][0] - lm[9][0]) < 0:
+            return "R", 0.75
         if pointing == "down":
             return "P", 0.7
         if pointing == "side":
             return "H", 0.75
-        if thumb_out and _dist(lm[4], lm[10]) < 0.08:
+        if _dist(lm[4], lm[10]) < 0.08:
             return "K", 0.7
-        return ("V", 0.85) if spread > 0.07 else ("U", 0.85)
+        return ("V", 0.85) if spread > palm_width * 0.38 else ("U", 0.85)
     if len(up) == 1 and fingers["index"]:
+        # X: index raised but hooked at the last joint.
+        if _dist(lm[8], wrist) < _dist(lm[7], wrist) and lm[6][1] < lm[5][1]:
+            return "X", 0.7
         if thumb_out and pointing == "up":
             return "L", 0.85
         if pointing == "side":
@@ -296,6 +303,9 @@ def guess_letter_from_mediapipe(results):
         axis = np.asarray(lm[17]) - np.asarray(lm[5])
         axis_len_sq = float(np.dot(axis, axis)) or 1.0
         thumb_t = float(np.dot(np.asarray(lm[4]) - np.asarray(lm[5]), axis) / axis_len_sq)
+        # E: fingers curled tight, thumb tucked low beneath them.
+        if lm[4][1] > lm[8][1] + 0.03 and _dist(lm[8], lm[5]) < _dist(lm[5], lm[17]) * 0.45:
+            return "E", 0.6
         if thumb_t < 0.08:  # thumb resting alongside the fist
             return "A", 0.6
         # T: thumb tip pokes up between index and middle finger.
@@ -311,3 +321,34 @@ def guess_letter_from_mediapipe(results):
             return "T", 0.55
         return "S", 0.55
     return None, 0.0
+
+
+def detect_j_motion(points) -> bool:
+    """J is an I shape drawn downward with a hook. points: [(t, x, y)]."""
+    if len(points) < 6:
+        return False
+    xs = [p[1] for p in points]
+    ys = [p[2] for p in points]
+    moved_down = max(ys) - ys[0] > 0.10
+    hooked = abs(xs[-1] - xs[ys.index(max(ys))]) > 0.04 or (max(xs) - min(xs)) > 0.08
+    return moved_down and hooked
+
+
+def detect_z_motion(points) -> bool:
+    """Z is an index finger drawing a zigzag. points: [(t, x, y)]."""
+    if len(points) < 8:
+        return False
+    xs = [p[1] for p in points]
+    if max(xs) - min(xs) < 0.14:
+        return False
+    direction_changes = 0
+    last_direction = 0
+    for before, after in zip(xs, xs[1:]):
+        step = after - before
+        if abs(step) < 0.008:
+            continue
+        direction = 1 if step > 0 else -1
+        if last_direction and direction != last_direction:
+            direction_changes += 1
+        last_direction = direction
+    return direction_changes >= 2

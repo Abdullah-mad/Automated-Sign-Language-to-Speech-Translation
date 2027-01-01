@@ -25,6 +25,8 @@ from common import (
     LatestFrameCapture,
     add_label_to_text,
     delete_last,
+    detect_j_motion,
+    detect_z_motion,
     draw_fitted_text,
     draw_hand_landmarks,
     features_from_mediapipe,
@@ -213,6 +215,23 @@ def main() -> None:
     locked_label = None
     missing_hand_frames = 0
     sentence_text = ""
+    pinky_trail: deque = deque(maxlen=45)  # for J movement
+    index_trail: deque = deque(maxlen=45)  # for Z movement
+    last_motion_at = 0.0
+
+    def add_recognised(label: str) -> None:
+        nonlocal sentence_text, locked_label
+        sentence_text = add_label_to_text(sentence_text, label)
+        locked_label = label
+        lowered = label.lower()
+        if lowered == "space":
+            typer.type_text(" ")
+        elif lowered == "delete":
+            typer.backspace()
+        elif lowered != "clear":
+            typer.type_text(label.lower() if len(label) == 1 else label + " ")
+            speaker.say(label)
+        print("Recognised:", label)
 
     try:
         while True:
@@ -236,6 +255,8 @@ def main() -> None:
 
             if features is None:
                 missing_hand_frames += 1
+                pinky_trail.clear()
+                index_trail.clear()
                 recent_predictions.clear()
                 candidate = None
                 candidate_since = None
@@ -251,6 +272,30 @@ def main() -> None:
                     best_index = int(np.argmax(probabilities))
                     prediction = str(model.classes_[best_index])
                     confidence = float(probabilities[best_index])
+
+                # J and Z are movement letters: watch the fingertip trail.
+                landmarks = results.multi_hand_landmarks[0].landmark
+                now_trail = time.monotonic()
+                pinky_trail.append((now_trail, landmarks[20].x, landmarks[20].y))
+                index_trail.append((now_trail, landmarks[8].x, landmarks[8].y))
+                while pinky_trail and now_trail - pinky_trail[0][0] > 1.6:
+                    pinky_trail.popleft()
+                while index_trail and now_trail - index_trail[0][0] > 1.6:
+                    index_trail.popleft()
+                rule_guess, _ = guess_letter_from_mediapipe(results)
+                motion_label = None
+                if rule_guess in ("I", "Y") and detect_j_motion(list(pinky_trail)):
+                    motion_label = "J"
+                elif rule_guess in ("D", "G") and detect_z_motion(list(index_trail)):
+                    motion_label = "Z"
+                if motion_label and now_trail - last_motion_at > 2.0:
+                    prediction = motion_label
+                    confidence = 0.85
+                    last_motion_at = now_trail
+                    pinky_trail.clear()
+                    index_trail.clear()
+                    recent_predictions.clear()
+                    add_recognised(motion_label)
 
                 threshold = args.threshold if model is not None else min(args.threshold, 0.5)
                 if confidence >= threshold:
@@ -276,20 +321,7 @@ def main() -> None:
                     and now - candidate_since >= args.hold_seconds
                     and candidate != locked_label
                 ):
-                    sentence_text = add_label_to_text(sentence_text, candidate)
-                    locked_label = candidate
-                    lowered = candidate.lower()
-                    if lowered == "space":
-                        typer.type_text(" ")
-                    elif lowered == "delete":
-                        typer.backspace()
-                    elif lowered != "clear":
-                        typer.type_text(
-                            candidate.lower() if len(candidate) == 1 else candidate + " "
-                        )
-                    if candidate.lower() not in ("space", "delete", "clear"):
-                        speaker.say(candidate)
-                    print("Recognised:", candidate)
+                    add_recognised(candidate)
 
             # Overlay: every line is fitted to the frame width.
             width = frame.shape[1]

@@ -63,6 +63,12 @@ aa jayegi aur Chrome/chat mein bhi space type ho jayega.
 letter delete ho jayega, Chrome/chat mein bhi. Zyada letters delete karne
 hon to sign pakde rakho, har taqreeban 1.4 second mein ek letter delete hoga.
 
+## Enter (search / message bhejna)
+
+**Dono haathon ki index finger upar** = Enter. Sign 1 second pakde rakho.
+Chrome ki search bar mein likha hua search ho jayega, chat mein message
+bhej jayega, aur program ka sentence bhi bol kar clear ho jayega.
+
 ## Double letter (jaise HELLO mein LL)
 
 Ek hi letter dobara likhna ho to sign ko **pakde rakho**. Pehla letter

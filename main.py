@@ -145,6 +145,15 @@ class KeyboardTyper:
         elif self._pyautogui is not None:
             self._pyautogui.typewrite(text)
 
+    def enter(self) -> None:
+        if not self.enabled:
+            return
+        if self._send_input is not None:
+            self._send_key(0x0D, 0, 0)  # VK_RETURN
+            self._send_key(0x0D, 0, 0x0002)
+        elif self._pyautogui is not None:
+            self._pyautogui.press("enter")
+
     def backspace(self) -> None:
         if not self.enabled:
             return
@@ -197,7 +206,7 @@ def main() -> None:
     parser.add_argument("--easy", action="store_true", help="Use the Easy Alphabet signs (see EASY_SIGNS_GUIDE.md)")
     args = parser.parse_args()
 
-    print("Version: easy-signs + spacebar + backspace + double-letter")
+    print("Version: easy-signs + space + backspace + enter + double-letter")
     model = load_model(args.model)
     speaker = Speaker(enabled=not args.no_speech)
     typer = KeyboardTyper(enabled=not args.no_type)
@@ -230,6 +239,14 @@ def main() -> None:
 
     def add_recognised(label: str) -> None:
         nonlocal sentence_text, locked_label, last_added_at
+        if label.lower() == "enter":
+            typer.enter()
+            speaker.say(sentence_text)
+            sentence_text = ""
+            locked_label = label
+            last_added_at = time.monotonic()
+            print("Recognised: Enter")
+            return
         sentence_text = add_label_to_text(sentence_text, label)
         locked_label = label
         last_added_at = time.monotonic()
@@ -275,7 +292,7 @@ def main() -> None:
             else:
                 missing_hand_frames = 0
                 easy_guess, easy_confidence = guess_easy_letter(results)
-                if easy_guess in ("Space", "Delete"):
+                if easy_guess in ("Space", "Delete", "Enter"):
                     prediction, confidence = easy_guess, easy_confidence
                 elif args.easy:
                     guessed, confidence = easy_guess, easy_confidence

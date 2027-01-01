@@ -1,0 +1,75 @@
+# Automated Sign Language to Speech Translation
+
+Camera ke saamne sign banao, program sign ko pehchan kar screen par text likhe
+ga aur awaaz mein bolay ga.
+
+## Flow
+
+```text
+Camera -> MediaPipe hand landmarks (21 points per hand)
+       -> Random Forest classifier -> stable sign check
+       -> sentence builder -> text-to-speech
+```
+
+Ye pehla version **static signs** ke liye hai: ek ya do haathon ki woh position
+jo thori dair pakdi ja sakay. Jo signs movement se bante hain, un ke liye baad
+mein sequence model (maslan LSTM) lage ga.
+
+## Setup (Windows PowerShell)
+
+Python 3.11 recommended hai.
+
+```powershell
+cd sign-language-to-speech
+py -3.11 -m venv venv
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+## Step 1: Har sign ka data collect karo
+
+Har sign ke liye alag command chalao. Window khulne par sign banao aur
+**SPACE** dabao. Recording ke doran haath ko thora hilao, angle aur camera se
+distance badlo, taake model sirf ek exact pose yaad na kare.
+
+```powershell
+.\venv\Scripts\python.exe collect_data.py --label Hello --samples 300 --camera 0
+.\venv\Scripts\python.exe collect_data.py --label Thank_You --samples 300 --camera 0
+.\venv\Scripts\python.exe collect_data.py --label Yes --samples 300 --camera 0
+.\venv\Scripts\python.exe collect_data.py --label No --samples 300 --camera 0
+.\venv\Scripts\python.exe collect_data.py --label Help --samples 300 --camera 0
+```
+
+Phone ko IP Webcam bana kar use karna ho to `--camera 0` ki jagah us ka video
+URL do, bilkul AI Scrolling ki tarah.
+
+## Step 2: Model train karo
+
+```powershell
+.\venv\Scripts\python.exe train.py
+```
+
+Ye validation accuracy dikha kar `model.pkl` bana de ga.
+
+## Step 3: Live chalao
+
+```powershell
+.\venv\Scripts\python.exe main.py --camera 0
+```
+
+Sign ko taqreeban **1 second** pakde rakho. Program ghalat flicker rokne ke
+liye pehle prediction ko stable honay deta hai, phir word sentence mein add
+karke bolta hai.
+
+- **ENTER / S**: poora sentence bolo
+- **BACKSPACE**: aakhri word hatao
+- **C**: sentence clear karo
+- **Q**: band karo
+- Wahi sign dobara add karna ho to haath thori dair camera se hatao
+
+## Files
+
+- `collect_data.py` — har sign ke labelled samples collect karta hai
+- `train.py` — Random Forest model train karta hai
+- `main.py` — live camera, recognition, sentence aur speech
+- `common.py` — data collection aur live mode ke liye same landmark features
+- `data/` — collect kiye hue samples (`Hello.npy`, `Yes.npy`, ...)

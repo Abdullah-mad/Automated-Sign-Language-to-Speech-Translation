@@ -3,6 +3,17 @@
 Camera ke saamne sign banao, program sign ko pehchan kar screen par text likhe
 ga aur awaaz mein bolay ga.
 
+## Easy Alphabet (aasaan signs)
+
+Camera se sab se saaf pehchan ke liye hamare apne **Easy Alphabet** signs bhi
+hain: 13 finger patterns ek haath se A-M, aur doosra haath khula saath rakh
+kar N-Z. Poori guide [EASY_SIGNS_GUIDE.md](EASY_SIGNS_GUIDE.md) mein hai.
+Chalane ke liye `--easy` lagao:
+
+```powershell
+.\venv\Scripts\python.exe main.py --easy --camera 0
+```
+
 ## Alphabet Guide
 
 Konsa alphabet kis sign se banta hai, is ki Roman Urdu guide

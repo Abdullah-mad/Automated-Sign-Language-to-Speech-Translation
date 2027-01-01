@@ -1,0 +1,68 @@
+# Easy Alphabet Guide (Aasaan Signs)
+
+Ye hamare apne banaye hue aasaan signs hain, sirf is program ke liye, taake
+camera har letter ko saaf pehchan sakay. Ye asli ASL sign language nahi hai.
+Asli ASL ke liye `ALPHABET_GUIDE.md` dekho.
+
+## Tareeqa
+
+Sirf **13 patterns** yaad karne hain. Ek haath se banao to **A se M**,
+aur wohi pattern doosre haath ko **khula saath rakh kar** banao to **N se Z**.
+
+Ungliyon ke naam: Angootha (thumb), Index, Middle, Ring, Pinky (choti ungli).
+Jo ungliyan likhi hain sirf wohi khuli rakho, baaki band.
+
+## Ek haath: A se M
+
+| Letter | Khuli ungliyan |
+|---|---|
+| A | Index |
+| B | Index + Middle |
+| C | Index + Middle + Ring |
+| D | Index + Middle + Ring + Pinky (chaar ungliyan) |
+| E | Poora haath khula (angootha bhi) |
+| F | Angootha + Index |
+| G | Angootha + Index + Middle |
+| H | Angootha + Index + Middle + Ring |
+| I | Angootha + Pinky |
+| J | Pinky (choti ungli) |
+| K | Sirf Angootha (thumbs up) |
+| L | Mutthi (koi ungli nahi) |
+| M | Index + Pinky |
+
+## Do haath: N se Z
+
+Doosra haath poora khula camera ke saamne rakho, aur pehle haath se wohi
+13 patterns banao:
+
+| Letter | Pehla haath | Doosra haath |
+|---|---|---|
+| N | A wala pattern (Index) | Khula |
+| O | B wala pattern (Index + Middle) | Khula |
+| P | C wala pattern (Index + Middle + Ring) | Khula |
+| Q | D wala pattern (chaar ungliyan) | Khula |
+| R | E wala pattern (poora haath khula) | Khula (dono haath khule) |
+| S | F wala pattern (Angootha + Index) | Khula |
+| T | G wala pattern (Angootha + Index + Middle) | Khula |
+| U | H wala pattern (Angootha + Index + Middle + Ring) | Khula |
+| V | I wala pattern (Angootha + Pinky) | Khula |
+| W | J wala pattern (Pinky) | Khula |
+| X | K wala pattern (sirf Angootha) | Khula |
+| Y | L wala pattern (Mutthi) | Khula |
+| Z | M wala pattern (Index + Pinky) | Khula |
+
+## Chalana
+
+```powershell
+.\venv\Scripts\python.exe main.py --easy --camera "http://192.168.1.5:8080/video"
+```
+
+IP ki jagah apne phone wala number likho. Sign ko **1 second** pakde rakho,
+letter likh jayega aur Chrome ki search bar ya chat mein type bhi ho jayega
+agar wahan click kiya hua ho.
+
+## Tips
+
+- Dono haath camera mein poore nazar aayein, ek doosre ke peeche na chhupayein.
+- Khuli ungliyan seedhi aur alag alag rakho, band ungliyan poori band karo.
+- Roshni haath par seedhi pade to detection sab se achi hoti hai.

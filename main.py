@@ -30,6 +30,7 @@ from common import (
     draw_fitted_text,
     draw_hand_landmarks,
     features_from_mediapipe,
+    guess_easy_letter,
     guess_letter_from_mediapipe,
     parse_camera,
     resize_for_detection,
@@ -188,6 +189,7 @@ def main() -> None:
     parser.add_argument("--hold-seconds", type=float, default=1.0)
     parser.add_argument("--no-speech", action="store_true")
     parser.add_argument("--no-type", action="store_true", help="Do not type into the focused window")
+    parser.add_argument("--easy", action="store_true", help="Use the Easy Alphabet signs (see EASY_SIGNS_GUIDE.md)")
     args = parser.parse_args()
 
     model = load_model(args.model)
@@ -264,7 +266,10 @@ def main() -> None:
                     locked_label = None
             else:
                 missing_hand_frames = 0
-                if model is None:
+                if args.easy:
+                    guessed, confidence = guess_easy_letter(results)
+                    prediction = guessed or "?"
+                elif model is None:
                     guessed, confidence = guess_letter_from_mediapipe(results)
                     prediction = guessed or "?"
                 else:
@@ -284,9 +289,9 @@ def main() -> None:
                     index_trail.popleft()
                 rule_guess, _ = guess_letter_from_mediapipe(results)
                 motion_label = None
-                if rule_guess in ("I", "Y") and detect_j_motion(list(pinky_trail)):
+                if not args.easy and rule_guess in ("I", "Y") and detect_j_motion(list(pinky_trail)):
                     motion_label = "J"
-                elif rule_guess in ("D", "G") and detect_z_motion(list(index_trail)):
+                elif not args.easy and rule_guess in ("D", "G") and detect_z_motion(list(index_trail)):
                     motion_label = "Z"
                 if motion_label and now_trail - last_motion_at > 2.0:
                     prediction = motion_label
@@ -297,7 +302,7 @@ def main() -> None:
                     recent_predictions.clear()
                     add_recognised(motion_label)
 
-                threshold = args.threshold if model is not None else min(args.threshold, 0.5)
+                threshold = args.threshold if model is not None and not args.easy else min(args.threshold, 0.5)
                 if confidence >= threshold:
                     recent_predictions.append(prediction)
                 else:

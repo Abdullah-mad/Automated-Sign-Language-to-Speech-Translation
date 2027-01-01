@@ -352,3 +352,64 @@ def detect_z_motion(points) -> bool:
             direction_changes += 1
         last_direction = direction
     return direction_changes >= 2
+
+
+# Easy Alphabet: our own signs designed so the camera cannot confuse them.
+# Thirteen clear finger patterns on one hand give A-M. The same patterns
+# with the second hand held open beside them give N-Z.
+EASY_PATTERNS = {
+    (0, 1, 0, 0, 0): "A",  # index
+    (0, 1, 1, 0, 0): "B",  # index + middle
+    (0, 1, 1, 1, 0): "C",  # index + middle + ring
+    (0, 1, 1, 1, 1): "D",  # four fingers
+    (1, 1, 1, 1, 1): "E",  # whole hand open
+    (1, 1, 0, 0, 0): "F",  # thumb + index
+    (1, 1, 1, 0, 0): "G",  # thumb + index + middle
+    (1, 1, 1, 1, 0): "H",  # thumb + index + middle + ring
+    (1, 0, 0, 0, 1): "I",  # thumb + pinky
+    (0, 0, 0, 0, 1): "J",  # pinky
+    (1, 0, 0, 0, 0): "K",  # thumb only
+    (0, 0, 0, 0, 0): "L",  # fist
+    (0, 1, 0, 0, 1): "M",  # index + pinky
+}
+
+
+def _finger_pattern(landmarks) -> tuple:
+    """(thumb, index, middle, ring, pinky) as 1=open, 0=closed."""
+    lm = [(p.x, p.y) for p in landmarks]
+    wrist = lm[0]
+
+    def extended(pip, tip):
+        return int(_dist(lm[tip], wrist) > _dist(lm[pip], wrist) * 1.12)
+
+    thumb = int(_dist(lm[4], lm[17]) > _dist(lm[3], lm[17]) * 1.08)
+    return (
+        thumb,
+        extended(6, 8),
+        extended(10, 12),
+        extended(14, 16),
+        extended(18, 20),
+    )
+
+
+def guess_easy_letter(results):
+    """Detect an Easy Alphabet letter. Returns (letter, confidence)."""
+    if not results.multi_hand_landmarks:
+        return None, 0.0
+    patterns = [_finger_pattern(hand.landmark) for hand in results.multi_hand_landmarks]
+    if len(patterns) == 1:
+        letter = EASY_PATTERNS.get(patterns[0])
+        return (letter, 0.9) if letter else (None, 0.0)
+    # Two hands: one is the open "second group" hand, the other signs.
+    # If both are open, the letter is the open-hand pattern in group two.
+    signing = None
+    for pattern in patterns:
+        if pattern != (1, 1, 1, 1, 1):
+            signing = pattern
+            break
+    if signing is None:
+        signing = (1, 1, 1, 1, 1)
+    base = EASY_PATTERNS.get(signing)
+    if not base:
+        return None, 0.0
+    return chr(ord(base) + 13), 0.9  # A-M pattern + second hand = N-Z

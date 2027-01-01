@@ -79,3 +79,60 @@ def features_from_mediapipe(results) -> np.ndarray | None:
         hands.append((label, points))
 
     return features_from_hands(hands)
+
+
+def draw_fitted_text(cv2, frame, text, x, y, max_width, color, thickness=2, max_scale=0.85):
+    """Draw text, shrinking the font until the whole line fits the frame."""
+    scale = max_scale
+    while scale > 0.32:
+        (text_width, _), _ = cv2.getTextSize(
+            text, cv2.FONT_HERSHEY_SIMPLEX, scale, thickness
+        )
+        if text_width <= max_width:
+            break
+        scale -= 0.04
+    cv2.putText(
+        frame,
+        text,
+        (x, y),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        max(scale, 0.32),
+        color,
+        thickness,
+        cv2.LINE_AA,
+    )
+
+
+def add_label_to_text(text: str, label: str) -> str:
+    """Add a recognised sign to the text being built.
+
+    Single letters join into a word (A + B + C -> ABC). Word signs are added
+    with a space. The special labels Space, Delete and Clear edit the text,
+    so they can also be trained as signs later.
+    """
+    label = label.strip()
+    lowered = label.lower()
+    if lowered == "space":
+        return text.rstrip() + " " if text.strip() else text
+    if lowered == "delete":
+        return delete_last(text)
+    if lowered == "clear":
+        return ""
+    if len(label) == 1:
+        return text + label.upper()
+    return f"{text.rstrip()} {label}".strip() if text.strip() else label
+
+
+def delete_last(text: str) -> str:
+    """Remove the last character, trimming a trailing space first."""
+    return text.rstrip()[:-1]
+
+
+def mirror_features(features: np.ndarray) -> np.ndarray:
+    """Mirror landmark features so a sign also works with the other hand."""
+    samples = np.asarray(features, dtype=np.float32).reshape(
+        -1, 2, LANDMARKS_PER_HAND, VALUES_PER_LANDMARK
+    )
+    mirrored = samples[:, ::-1].copy()  # swap left/right hand slots
+    mirrored[..., 0] *= -1  # flip the x coordinate
+    return mirrored.reshape(-1, FEATURE_COUNT).astype(np.float32)

@@ -19,7 +19,7 @@ import cv2
 import mediapipe as mp
 import numpy as np
 
-from common import features_from_mediapipe, parse_camera
+from common import draw_fitted_text, features_from_mediapipe, parse_camera
 
 
 def safe_label(label: str) -> str:
@@ -60,6 +60,8 @@ def main() -> None:
         min_tracking_confidence=0.5,
     )
     drawing = mp.solutions.drawing_utils
+    cv2.namedWindow("Collect Sign Data", cv2.WINDOW_NORMAL)
+    cv2.resizeWindow("Collect Sign Data", 960, 720)
 
     try:
         while len(collected) < args.samples:
@@ -86,26 +88,40 @@ def main() -> None:
                 collected.append(features)
 
             status = "RECORDING" if recording else "PAUSED - SPACE dabao"
-            colour = (0, 0, 255) if recording else (0, 180, 255)
-            cv2.rectangle(frame, (0, 0), (frame.shape[1], 78), (20, 20, 20), -1)
-            cv2.putText(
+            colour = (0, 0, 255) if recording else (0, 220, 255)
+            width = frame.shape[1]
+            cv2.rectangle(frame, (0, 0), (width, 96), (20, 20, 20), -1)
+            draw_fitted_text(
+                cv2,
                 frame,
                 f"{label}: {len(collected)}/{args.samples}  {status}",
-                (16, 32),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.75,
+                14,
+                34,
+                width - 28,
                 colour,
-                2,
+                thickness=2,
+                max_scale=0.9,
             )
-            cv2.putText(
+            if float(frame.mean()) < 15:
+                hint = "Camera dark hai - lens aur light check karo"
+            elif features is None:
+                hint = "Haath camera ke saamne lao"
+            else:
+                hint = "Haath thora hilao, angle/distance badlo | Q = save"
+            draw_fitted_text(
+                cv2,
                 frame,
-                "Haath ko thora hilao, angle/distance badlo | Q = save + quit",
-                (16, 62),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.55,
+                hint,
+                14,
+                66,
+                width - 28,
                 (255, 255, 255),
-                1,
+                thickness=1,
+                max_scale=0.62,
             )
+            progress = int((width - 28) * len(collected) / max(args.samples, 1))
+            cv2.rectangle(frame, (14, 78), (width - 14, 88), (70, 70, 70), -1)
+            cv2.rectangle(frame, (14, 78), (14 + progress, 88), (0, 220, 255), -1)
             cv2.imshow("Collect Sign Data", frame)
 
             key = cv2.waitKey(1) & 0xFF

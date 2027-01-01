@@ -11,7 +11,7 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import accuracy_score, classification_report
 from sklearn.model_selection import train_test_split
 
-from common import FEATURE_COUNT
+from common import FEATURE_COUNT, mirror_features
 
 
 def load_dataset(data_dir: Path):
@@ -31,6 +31,22 @@ def load_dataset(data_dir: Path):
         raise SystemExit("Kam az kam 2 signs ka data chahiye. Pehle collect_data.py chalao.")
 
     return np.vstack(features), np.asarray(labels)
+
+
+def augment(x, y):
+    """Original + mirrored + slightly noisy copies.
+
+    Mirroring teaches the model the same sign with the other hand, and the
+    small noise copies stop it memorising one exact hand position.
+    """
+    rng = np.random.default_rng(42)
+    mirrored = mirror_features(x)
+    noisy = x + rng.normal(0, 0.01, x.shape).astype(np.float32)
+    noisy_mirrored = mirrored + rng.normal(0, 0.01, x.shape).astype(np.float32)
+    return (
+        np.vstack([x, mirrored, noisy, noisy_mirrored]).astype(np.float32),
+        np.concatenate([y, y, y, y]),
+    )
 
 
 def make_model() -> RandomForestClassifier:
@@ -63,15 +79,18 @@ def main() -> None:
         stratify=y,
     )
 
+    x_train_aug, y_train_aug = augment(x_train, y_train)
     evaluation_model = make_model()
-    evaluation_model.fit(x_train, y_train)
+    evaluation_model.fit(x_train_aug, y_train_aug)
     predictions = evaluation_model.predict(x_test)
     print(f"\nValidation accuracy: {accuracy_score(y_test, predictions):.2%}")
     print(classification_report(y_test, predictions, zero_division=0))
 
-    # Train the shipped model on all collected samples.
+    # Train the shipped model on all collected samples, augmented.
+    x_all, y_all = augment(x, y)
+    print(f"Training samples after augmentation: {len(x_all)}")
     final_model = make_model()
-    final_model.fit(x, y)
+    final_model.fit(x_all, y_all)
 
     with open(args.model, "wb") as file:
         pickle.dump(

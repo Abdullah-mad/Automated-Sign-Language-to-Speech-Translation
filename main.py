@@ -3,7 +3,7 @@
 Run after collecting data and training:
     python main.py --camera 0
 
-Keys: ENTER/S speak sentence, BACKSPACE remove last word, C clear, Q quit.
+Keys: ENTER/S speak, SPACE add space, BACKSPACE delete, C clear, Q quit.
 """
 
 from __future__ import annotations
@@ -20,7 +20,13 @@ import cv2
 import mediapipe as mp
 import numpy as np
 
-from common import features_from_mediapipe, parse_camera
+from common import (
+    add_label_to_text,
+    delete_last,
+    draw_fitted_text,
+    features_from_mediapipe,
+    parse_camera,
+)
 
 
 class Speaker:
@@ -78,6 +84,12 @@ def load_model(path: str):
 def wrap_text(text: str, width: int = 58) -> list[str]:
     words, lines, current = text.split(), [], ""
     for word in words:
+        while len(word) > width:  # one long word built letter by letter
+            if current:
+                lines.append(current)
+                current = ""
+            lines.append(word[:width])
+            word = word[width:]
         candidate = f"{current} {word}".strip()
         if len(candidate) > width and current:
             lines.append(current)
@@ -113,13 +125,15 @@ def main() -> None:
         min_tracking_confidence=0.5,
     )
     drawing = mp.solutions.drawing_utils
+    cv2.namedWindow("Sign Language to Speech", cv2.WINDOW_NORMAL)
+    cv2.resizeWindow("Sign Language to Speech", 960, 720)
 
     recent_predictions: deque[str] = deque(maxlen=10)
     candidate = None
     candidate_since = None
     locked_label = None
     missing_hand_frames = 0
-    sentence: list[str] = []
+    sentence_text = ""
 
     try:
         while True:
@@ -180,54 +194,61 @@ def main() -> None:
                     and now - candidate_since >= args.hold_seconds
                     and candidate != locked_label
                 ):
-                    sentence.append(candidate)
+                    sentence_text = add_label_to_text(sentence_text, candidate)
                     locked_label = candidate
-                    speaker.say(candidate)
+                    if candidate.lower() not in ("space", "delete", "clear"):
+                        speaker.say(candidate)
                     print("Recognised:", candidate)
 
-            # Overlay
-            cv2.rectangle(frame, (0, 0), (frame.shape[1], 92), (20, 20, 20), -1)
-            cv2.putText(
+            # Overlay: every line is fitted to the frame width.
+            width = frame.shape[1]
+            cv2.rectangle(frame, (0, 0), (width, 96), (20, 20, 20), -1)
+            draw_fitted_text(
+                cv2,
                 frame,
                 f"Sign: {prediction}  ({confidence:.0%})",
-                (16, 34),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.85,
+                14,
+                34,
+                width - 28,
                 (0, 255, 180),
-                2,
+                thickness=2,
+                max_scale=0.9,
             )
-            bar_width = int((frame.shape[1] - 32) * min(confidence, 1.0))
-            cv2.rectangle(frame, (16, 50), (frame.shape[1] - 16, 64), (70, 70, 70), -1)
-            cv2.rectangle(frame, (16, 50), (16 + bar_width, 64), (0, 200, 120), -1)
-            cv2.putText(
+            bar_width = int((width - 28) * min(confidence, 1.0))
+            cv2.rectangle(frame, (14, 48), (width - 14, 62), (70, 70, 70), -1)
+            cv2.rectangle(frame, (14, 48), (14 + bar_width, 62), (0, 200, 120), -1)
+            draw_fitted_text(
+                cv2,
                 frame,
-                "Sign ko 1 second pakdo | ENTER speak | BACKSPACE | C clear | Q quit",
-                (16, 84),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.52,
+                "Sign 1 sec pakdo | ENTER speak | SPACE | BACKSPACE | C | Q",
+                14,
+                86,
+                width - 28,
                 (255, 255, 255),
-                1,
+                thickness=1,
+                max_scale=0.58,
             )
 
-            sentence_text = " ".join(sentence)
-            lines = wrap_text(sentence_text) or ["Sentence yahan bane ga..."]
-            box_height = 34 + 28 * len(lines)
+            lines = wrap_text(sentence_text) or ["Words yahan banein ge..."]
+            box_height = 34 + 30 * len(lines)
             cv2.rectangle(
                 frame,
                 (0, frame.shape[0] - box_height),
-                (frame.shape[1], frame.shape[0]),
+                (width, frame.shape[0]),
                 (20, 20, 20),
                 -1,
             )
             for index, line in enumerate(lines):
-                cv2.putText(
+                draw_fitted_text(
+                    cv2,
                     frame,
                     line,
-                    (16, frame.shape[0] - box_height + 34 + index * 28),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.75,
+                    14,
+                    frame.shape[0] - box_height + 34 + index * 30,
+                    width - 28,
                     (255, 255, 255),
-                    2,
+                    thickness=2,
+                    max_scale=0.8,
                 )
 
             cv2.imshow("Sign Language to Speech", frame)
@@ -236,11 +257,14 @@ def main() -> None:
                 break
             if key in (13, 10, ord("s"), ord("S")):
                 speaker.say(sentence_text)
-            elif key in (8, 127) and sentence:
-                sentence.pop()
+            elif key == ord(" "):
+                sentence_text = add_label_to_text(sentence_text, "Space")
+                locked_label = None
+            elif key in (8, 127):
+                sentence_text = delete_last(sentence_text)
                 locked_label = None
             elif key in (ord("c"), ord("C")):
-                sentence.clear()
+                sentence_text = ""
                 locked_label = None
     finally:
         capture.release()

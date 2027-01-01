@@ -34,9 +34,20 @@ py -3.11 -m venv venv
 
 ## Step 1: Har sign ka data collect karo
 
-Har sign ke liye alag command chalao. Window khulne par sign banao aur
-**SPACE** dabao. Recording ke doran haath ko thora hilao, angle aur camera se
-distance badlo, taake model sirf ek exact pose yaad na kare.
+Saare 24 static ASL letters (J aur Z movement wale hain, woh baad mein) ek
+ke baad ek collect karne ke liye sirf ek command hai. Har letter ki window
+khud khule gi, sign banao aur **SPACE** dabao:
+
+```powershell
+.\venv\Scripts\python.exe collect_all.py --samples 200 --camera 0
+```
+
+Sirf kuch signs chahiyein to naam de do, maslan
+`collect_all.py --labels A B C L Y Hello Thank_You --camera 0`.
+
+Ek sign alag se collect karna ho to `collect_data.py` hai. Recording ke
+doran haath ko thora hilao, angle aur camera se distance badlo, taake model
+sirf ek exact pose yaad na kare.
 
 ```powershell
 .\venv\Scripts\python.exe collect_data.py --label Hello --samples 300 --camera 0
@@ -64,18 +75,21 @@ Ye validation accuracy dikha kar `model.pkl` bana de ga.
 ```
 
 Sign ko taqreeban **1 second** pakde rakho. Program ghalat flicker rokne ke
-liye pehle prediction ko stable honay deta hai, phir word sentence mein add
-karke bolta hai.
+liye pehle prediction ko stable honay deta hai, phir sign text mein add
+karke bolta hai. Letters aapas mein jud kar **words** banate hain
+(A + B + C = ABC), aur word wale signs space ke saath judte hain.
 
 - **ENTER / S**: poora sentence bolo
-- **BACKSPACE**: aakhri word hatao
+- **SPACE**: words ke darmiyan space do
+- **BACKSPACE**: aakhri letter hatao
 - **C**: sentence clear karo
 - **Q**: band karo
 - Wahi sign dobara add karna ho to haath thori dair camera se hatao
 
 ## Files
 
-- `collect_data.py` — har sign ke labelled samples collect karta hai
+- `collect_all.py` — saare signs ek ke baad ek collect karta hai
+- `collect_data.py` — ek sign ke labelled samples collect karta hai
 - `train.py` — Random Forest model train karta hai
 - `main.py` — live camera, recognition, sentence aur speech
 - `common.py` — data collection aur live mode ke liye same landmark features

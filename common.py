@@ -291,11 +291,23 @@ def guess_letter_from_mediapipe(results):
     if len(up) == 1 and fingers["pinky"]:
         return ("Y", 0.85) if thumb_out else ("I", 0.85)
     if len(up) == 0:
-        # Fist family: A / S / T differ only by the thumb.
-        palm_centre_x = lm[9][0]
-        if abs(lm[4][0] - palm_centre_x) > abs(lm[5][0] - palm_centre_x) * 0.8:
+        # Fist family: A / S / T / M / N differ only by the thumb.
+        # Where the thumb tip sits along the knuckle line (index -> pinky):
+        axis = np.asarray(lm[17]) - np.asarray(lm[5])
+        axis_len_sq = float(np.dot(axis, axis)) or 1.0
+        thumb_t = float(np.dot(np.asarray(lm[4]) - np.asarray(lm[5]), axis) / axis_len_sq)
+        if thumb_t < 0.08:  # thumb resting alongside the fist
             return "A", 0.6
-        if _dist(lm[4], lm[10]) < 0.06:
+        # T: thumb tip pokes up between index and middle finger.
+        if 0.1 < thumb_t < 0.5 and lm[4][1] < lm[6][1]:
+            return "T", 0.6
+        # N: thumb tucked under index + middle, fingertips folded over it.
+        if 0.15 < thumb_t < 0.6 and lm[4][1] >= lm[5][1] - 0.01 and lm[8][1] >= lm[4][1] - 0.03 and lm[12][1] >= lm[4][1] - 0.03:
+            return "N", 0.65
+        # M: thumb tucked under index + middle + ring.
+        if 0.55 < thumb_t < 0.95 and lm[4][1] >= lm[5][1] - 0.01 and lm[16][1] >= lm[4][1] - 0.03:
+            return "M", 0.6
+        if _dist(lm[4], lm[10]) < 0.04:
             return "T", 0.55
         return "S", 0.55
     return None, 0.0

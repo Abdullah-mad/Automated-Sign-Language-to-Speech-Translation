@@ -52,12 +52,18 @@ Current starter model static hand shape pehchanta hai. Is liye pehle
 **J aur Z ke baghair 24 letters** collect karna asaan aur zyada accurate hoga.
 J aur Z ke liye baad mein movement/sequence model add karein ge.
 
-Har letter ka data is tarah collect hoga:
+Saare 24 static letters ek ke baad ek collect karne ke liye ek hi command hai:
 
 ```powershell
-.\venv\Scripts\python.exe collect_data.py --label A --samples 300 --camera 0
-.\venv\Scripts\python.exe collect_data.py --label B --samples 300 --camera 0
-.\venv\Scripts\python.exe collect_data.py --label C --samples 300 --camera 0
+.\venv\Scripts\python.exe collect_all.py --samples 200 --camera 0
 ```
 
-Isi tarah baaki letters ke liye sirf `--label` badal do.
+Har letter ki window khud khule gi. Sign banao, **SPACE** dabao, aur samples
+poore honay par agla letter khud aa jayega. Phone wala camera ho to
+`--camera 0` ki jagah IP Webcam ka address likho.
+
+Ek letter alag se collect karna ho to:
+
+```powershell
+.\venv\Scripts\python.exe collect_data.py --label A --samples 200 --camera 0
+```

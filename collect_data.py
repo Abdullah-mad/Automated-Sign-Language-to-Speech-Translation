@@ -25,6 +25,7 @@ from common import (
     draw_fitted_text,
     draw_hand_landmarks,
     features_from_mediapipe,
+    guess_letter_from_mediapipe,
     parse_camera,
     resize_for_detection,
 )
@@ -115,7 +116,8 @@ def main() -> None:
             elif features is None:
                 hint = "Haath camera ke saamne lao"
             else:
-                hint = "Haath hilao | N = agla sign | Q = poora band"
+                guessed, _ = guess_letter_from_mediapipe(results)
+                hint = f"Detect: {guessed or '?'} | N = agla | Q = band"
             draw_fitted_text(
                 cv2,
                 frame,

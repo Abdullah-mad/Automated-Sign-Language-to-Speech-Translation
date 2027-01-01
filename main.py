@@ -27,6 +27,7 @@ from common import (
     draw_fitted_text,
     draw_hand_landmarks,
     features_from_mediapipe,
+    guess_letter_from_mediapipe,
     parse_camera,
     resize_for_detection,
 )
@@ -76,9 +77,9 @@ class Speaker:
 def load_model(path: str):
     model_path = Path(path)
     if not model_path.exists():
-        raise SystemExit(
-            "model.pkl nahi mila. Pehle collect_data.py se data lo, phir train.py chalao."
-        )
+        print("model.pkl nahi mila: rule-based letter detection chalegi.")
+        print("Behtar accuracy ke liye data collect karke train.py chalao.")
+        return None
     with model_path.open("rb") as file:
         saved = pickle.load(file)
     return saved["model"]
@@ -167,12 +168,17 @@ def main() -> None:
                     locked_label = None
             else:
                 missing_hand_frames = 0
-                probabilities = model.predict_proba(features.reshape(1, -1))[0]
-                best_index = int(np.argmax(probabilities))
-                prediction = str(model.classes_[best_index])
-                confidence = float(probabilities[best_index])
+                if model is None:
+                    guessed, confidence = guess_letter_from_mediapipe(results)
+                    prediction = guessed or "?"
+                else:
+                    probabilities = model.predict_proba(features.reshape(1, -1))[0]
+                    best_index = int(np.argmax(probabilities))
+                    prediction = str(model.classes_[best_index])
+                    confidence = float(probabilities[best_index])
 
-                if confidence >= args.threshold:
+                threshold = args.threshold if model is not None else min(args.threshold, 0.5)
+                if confidence >= threshold:
                     recent_predictions.append(prediction)
                 else:
                     recent_predictions.clear()
@@ -208,7 +214,7 @@ def main() -> None:
             draw_fitted_text(
                 cv2,
                 frame,
-                f"Sign: {prediction}  ({confidence:.0%})",
+                f"Detect: {prediction}  ({confidence:.0%})",
                 14,
                 int(header_h * 0.38),
                 width - 28,

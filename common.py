@@ -215,3 +215,87 @@ def draw_hand_landmarks(cv2, frame, results, connections):
             cv2.line(frame, points[start], points[end], (0, 255, 0), 2)
         for point in points:
             cv2.circle(frame, point, 3, (0, 0, 255), -1)
+
+
+def _dist(a, b) -> float:
+    return float(np.linalg.norm(np.asarray(a, dtype=np.float32) - np.asarray(b, dtype=np.float32)))
+
+
+def guess_letter_from_mediapipe(results):
+    """Best-guess ASL letter from finger positions, with no trained model.
+
+    This rule-based guesser lets the program detect and write letters
+    immediately, before any data is collected. It is a starting point, not
+    a replacement for the trained model: similar shapes (A/S/T, M/N) can be
+    confused, so those return lower confidence.
+    Returns (letter, confidence) or (None, 0.0) when no hand is visible.
+    """
+    if not results.multi_hand_landmarks:
+        return None, 0.0
+    lm = [(p.x, p.y) for p in results.multi_hand_landmarks[0].landmark]
+    wrist = lm[0]
+
+    def extended(mcp, pip, tip):
+        return _dist(lm[tip], wrist) > _dist(lm[pip], wrist) * 1.12
+
+    fingers = {
+        "index": extended(5, 6, 8),
+        "middle": extended(9, 10, 12),
+        "ring": extended(13, 14, 16),
+        "pinky": extended(17, 18, 20),
+    }
+    # Thumb counts as out when its tip is far from the pinky knuckle.
+    thumb_out = _dist(lm[4], lm[17]) > _dist(lm[3], lm[17]) * 1.08
+    up = [name for name, is_up in fingers.items() if is_up]
+
+    # Index direction: up / sideways / down decides D-G-Q, U-H, K-P.
+    dx = lm[8][0] - lm[5][0]
+    dy = lm[8][1] - lm[5][1]
+    pointing = "up" if dy < -abs(dx) else "down" if dy > abs(dx) else "side"
+
+    # F: thumb tip touches index tip while three fingers stay up.
+    if fingers["middle"] and fingers["ring"] and fingers["pinky"] and _dist(lm[4], lm[8]) < 0.06:
+        return "F", 0.8
+    # C / O: fingers curved, thumb opposite the fingertips.
+    fingertip_gap = _dist(lm[4], lm[8])
+    if (
+        not up
+        and fingertip_gap < 0.05
+        and _dist(lm[8], wrist) > _dist(lm[5], wrist) * 1.1
+    ):
+        return "O", 0.6
+    if not up and _dist(lm[8], wrist) > _dist(lm[5], wrist) * 1.25 and fingertip_gap > 0.10:
+        return "C", 0.6
+
+    if len(up) == 4:
+        return "B", 0.85
+    if len(up) == 3 and fingers["index"] and fingers["middle"] and fingers["ring"]:
+        return "W", 0.85
+    if len(up) == 2 and fingers["index"] and fingers["middle"]:
+        spread = _dist(lm[8], lm[12])
+        if pointing == "down":
+            return "P", 0.7
+        if pointing == "side":
+            return "H", 0.75
+        if thumb_out and _dist(lm[4], lm[10]) < 0.08:
+            return "K", 0.7
+        return ("V", 0.85) if spread > 0.07 else ("U", 0.85)
+    if len(up) == 1 and fingers["index"]:
+        if thumb_out and pointing == "up":
+            return "L", 0.85
+        if pointing == "side":
+            return "G", 0.75
+        if pointing == "down":
+            return "Q", 0.75
+        return "D", 0.8
+    if len(up) == 1 and fingers["pinky"]:
+        return ("Y", 0.85) if thumb_out else ("I", 0.85)
+    if len(up) == 0:
+        # Fist family: A / S / T differ only by the thumb.
+        palm_centre_x = lm[9][0]
+        if abs(lm[4][0] - palm_centre_x) > abs(lm[5][0] - palm_centre_x) * 0.8:
+            return "A", 0.6
+        if _dist(lm[4], lm[10]) < 0.06:
+            return "T", 0.55
+        return "S", 0.55
+    return None, 0.0
